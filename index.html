@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitForge - Sinu Personaalne Fitness Platvorm</title>
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <link rel="stylesheet" href="css/fitstyle.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- AUTH SCREEN -->
+    <div id="authScreen" class="screen active">
+        <div class="onboarding-container">
+            <div class="onboarding-card" style="max-width: 450px;">
+                <div class="onboarding-header" style="text-align: center;">
+                    <h1 style="margin-bottom: 10px;">💪 FitForge</h1>
+                    <p class="tagline">Sinu personaalne fitness platvorm</p>
+                </div>
+
+                <!-- Login Section -->
+                <div id="loginSection">
+                    <h2 style="text-align: center; margin-bottom: var(--space-6);">Tere tulemast!</h2>
+                    
+                    <!-- Google Sign In -->
+                    <button type="button" class="btn" onclick="signInWithGoogle()" style="width: 100%; background: white; color: #333; border: 2px solid #ddd; margin-bottom: var(--space-5);">
+                        <span style="display: inline-block; width: 18px; height: 18px; margin-right: 10px;">G</span>
+                        Logi sisse Google'iga
+                    </button>
+                    
+                    <div style="text-align: center; margin: var(--space-5) 0; color: var(--text-muted);">või</div>
+                    
+                    <!-- Email Login Form -->
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label>E-post</label>
+                            <input type="email" id="loginEmail" required placeholder="sinu@email.ee">
+                        </div>
+                        <div class="form-group">
+                            <label>Parool</label>
+                            <input type="password" id="loginPassword" required placeholder="••••••">
+                        </div>
+                        <div id="loginError" style="color: var(--error); margin-bottom: var(--space-4); text-align: center; min-height: 20px;"></div>
+                        <button type="submit" class="btn" style="width: 100%;">🔓 Logi sisse</button>
+                    </form>
+                    
+                    <p style="text-align: center; margin-top: var(--space-5); color: var(--text-muted);">
+                        Pole veel kontot?
+                        <a href="#" onclick="toggleAuthMode(); return false;" style="color: var(--primary); font-weight: 600;">Registreeri</a>
+                    </p>
+                </div>
+
+                <!-- Register Section -->
+                <div id="registerSection" class="hidden">
+                    <h2 style="text-align: center; margin-bottom: var(--space-6);">Loo konto</h2>
+                    
+                    <!-- Google Sign In -->
+                    <button type="button" class="btn" onclick="signInWithGoogle()" style="width: 100%; background: white; color: #333; border: 2px solid #ddd; margin-bottom: var(--space-5);">
+                        <span style="display: inline-block; width: 18px; height: 18px; margin-right: 10px;">G</span>
+                        Registreeri Google'iga
+                    </button>
+                    
+                    <div style="text-align: center; margin: var(--space-5) 0; color: var(--text-muted);">või</div>
+                    
+                    <!-- Email Register Form -->
+                    <form id="registerForm">
+                        <div class="form-group">
+                            <label>E-post</label>
+                            <input type="email" id="registerEmail" required placeholder="sinu@email.ee">
+                        </div>
+                        <div class="form-group">
+                            <label>Parool (min 6 tähemärki)</label>
+                            <input type="password" id="registerPassword" required placeholder="••••••" minlength="6">
+                        </div>
+                        <div class="form-group">
+                            <label>Kinnita parool</label>
+                            <input type="password" id="registerConfirmPassword" required placeholder="••••••" minlength="6">
+                        </div>
+                        <div id="registerError" style="color: var(--error); margin-bottom: var(--space-4); text-align: center; min-height: 20px;"></div>
+                        <button type="submit" class="btn" style="width: 100%;">📝 Registreeri</button>
+                    </form>
+                    
+                    <p style="text-align: center; margin-top: var(--space-5); color: var(--text-muted);">
+                        Juba on konto?
+                        <a href="#" onclick="toggleAuthMode(); return false;" style="color: var(--primary); font-weight: 600;">Logi sisse</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ONBOARDING SCREEN -->
+    <div id="onboardingScreen" class="screen">
+        <div class="onboarding-container">
+            <div class="onboarding-card">
+                <div class="onboarding-header">
+                    <h1>💪 FitForge</h1>
+                    <p class="tagline">Alustame sinu transformatsiooniga</p>
+                </div>
+
+                <div class="step-indicator">
+                    <div class="step-dot active" data-step="1"></div>
+                    <div class="step-dot" data-step="2"></div>
+                    <div class="step-dot" data-step="3"></div>
+                    <div class="step-dot" data-step="4"></div>
+                    <div class="step-dot" data-step="5"></div>
+                </div>
+
+                <!-- STEP 1: Personal Info -->
+                <form id="step1" class="onboarding-step active">
+                    <h2>📋 Põhiandmed</h2>
+                    <div class="form-group">
+                        <label>Nimi</label>
+                        <input type="text" id="userName" required placeholder="Sinu nimi">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Vanus</label>
+                            <input type="number" id="userAge" required placeholder="25" min="13" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label>Sugu</label>
+                            <select id="userGender" required>
+                                <option value="">Vali</option>
+                                <option value="male">Mees</option>
+                                <option value="female">Naine</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Pikkus (cm)</label>
+                            <input type="number" id="userHeight" required placeholder="175" min="130" max="250">
+                        </div>
+                        <div class="form-group">
+                            <label>Praegune kaal (kg)</label>
+                            <input type="number" id="userWeight" required placeholder="80" step="0.1" min="30" max="300">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-next" onclick="nextStep(2)">Edasi →</button>
+                </form>
+
+                <!-- STEP 2: Goals -->
+                <form id="step2" class="onboarding-step">
+                    <h2>🎯 Eesmärk</h2>
+                    <div class="form-group">
+                        <label>Mis on sinu peamine eesmärk?</label>
+                        <div class="goal-options">
+                            <div class="goal-card" data-goal="loss">
+                                <div class="goal-icon">📉</div>
+                                <div class="goal-title">Kaalulangus</div>
+                                <div class="goal-desc">Rasva põletamine</div>
+                            </div>
+                            <div class="goal-card" data-goal="gain">
+                                <div class="goal-icon">💪</div>
+                                <div class="goal-title">Lihasmassi juurde</div>
+                                <div class="goal-desc">Bulking</div>
+                            </div>
+                            <div class="goal-card" data-goal="recomp">
+                                <div class="goal-icon">⚡</div>
+                                <div class="goal-title">Recomposition</div>
+                                <div class="goal-desc">Lihas juurde, rasv maha</div>
+                            </div>
+                            <div class="goal-card" data-goal="maintain">
+                                <div class="goal-icon">🎯</div>
+                                <div class="goal-title">Säilitamine</div>
+                                <div class="goal-desc">Praegune vorm</div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="userGoal" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Sihtkaal (kg) - valikuline</label>
+                        <input type="number" id="targetWeight" placeholder="75" step="0.1">
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-secondary" onclick="prevStep(1)">← Tagasi</button>
+                        <button type="button" class="btn btn-next" onclick="nextStep(3)">Edasi →</button>
+                    </div>
+                </form>
+
+                <!-- STEP 3: Lifestyle -->
+                <form id="step3" class="onboarding-step">
+                    <h2>🏃 Elustiil</h2>
+                    <div class="form-group">
+                        <label>Töö tüüp</label>
+                        <select id="workType" required>
+                            <option value="">Vali</option>
+                            <option value="sedentary">Istuv töö (kontor, IT)</option>
+                            <option value="light">Kerge aktiivsus (õpetaja, müüja)</option>
+                            <option value="moderate">Mõõdukas aktiivsus (kelner, postiljon)</option>
+                            <option value="active">Aktiivne töö (ehitus, ladustamine)</option>
+                            <option value="very-active">Väga aktiivne (spordireporter, päästja)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Kui sageli saad treenida?</label>
+                        <select id="trainingFrequency" required>
+                            <option value="">Vali</option>
+                            <option value="1">1-2 korda nädalas</option>
+                            <option value="3">3-4 korda nädalas</option>
+                            <option value="5">5-6 korda nädalas</option>
+                            <option value="7">Iga päev</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Kas omad nutikaalu?</label>
+                        <div class="radio-group">
+                            <label class="radio-option">
+                                <input type="radio" name="hasSmartScale" value="yes" required>
+                                <span>Jah, mul on (nt Omron, Xiaomi)</span>
+                            </label>
+                            <label class="radio-option">
+                                <input type="radio" name="hasSmartScale" value="no">
+                                <span>Ei, mul on tavaline kaal</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-secondary" onclick="prevStep(2)">← Tagasi</button>
+                        <button type="button" class="btn btn-next" onclick="nextStep(4)">Edasi →</button>
+                    </div>
+                </form>
+
+                <!-- STEP 4: Nutrition -->
+                <form id="step4" class="onboarding-step">
+                    <h2>🍽️ Toitumine</h2>
+                    <div class="form-group">
+                        <label>Kas sul on toiduallergiaid või piiranguid?</label>
+                        <textarea id="allergies" placeholder="Nt: laktoositalumatus, gluteenivaba, vegan..." rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Toitumiseelistused</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-option">
+                                <input type="checkbox" name="diet" value="balanced">
+                                <span>Tasakaalustatud (kõike mõõdukalt)</span>
+                            </label>
+                            <label class="checkbox-option">
+                                <input type="checkbox" name="diet" value="high-protein">
+                                <span>Kõrge valgusisaldus</span>
+                            </label>
+                            <label class="checkbox-option">
+                                <input type="checkbox" name="diet" value="low-carb">
+                                <span>Madal süsivesikud</span>
+                            </label>
+                            <label class="checkbox-option">
+                                <input type="checkbox" name="diet" value="vegetarian">
+                                <span>Taimetoitlane</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-secondary" onclick="prevStep(3)">← Tagasi</button>
+                        <button type="button" class="btn btn-next" onclick="nextStep(5)">Edasi →</button>
+                    </div>
+                </form>
+
+                <!-- STEP 5: Review -->
+                <form id="step5" class="onboarding-step">
+                    <h2>✅ Ülevaade</h2>
+                    <p style="text-align: center; color: #888; margin-bottom: 20px;">Kontrolli üle oma andmed</p>
+                    <div id="reviewContent"></div>
+                    <div class="btn-group" style="margin-top: 30px;">
+                        <button type="button" class="btn btn-secondary" onclick="prevStep(4)">← Tagasi</button>
+                        <button type="button" class="btn" onclick="completeOnboarding()">🚀 Alusta!</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD SCREEN -->
+    <div id="dashboardScreen" class="screen">
+        <div class="container">
+            <!-- Header -->
+            <header>
+                <div>
+                    <p class="user-welcome"></p>
+                    <h1>💪 FitForge</h1>
+                </div>
+                <div style="display: flex; align-items: center; gap: var(--space-4);">
+                    <div class="streak-counter">
+                        <span>🔥</span>
+                    <div>
+                        <div class="streak-number" id="streakNumber">0</div>
+                        <div style="font-size: 0.8em; color: #888;">päeva järjest</div>
+                    </div>
+                </div>
+                    <button class="btn btn-secondary btn-sm" onclick="handleSignOut()" title="Logi välja">
+                        🚪 Välja
+                    </button>
+                </div>
+            </header>
+
+            <!-- Daily Focus -->
+            <div class="daily-focus"></div>
+
+            <!-- Body Composition Stats -->
+            <div class="section">
+                <div class="section-header">
+                    <h2 class="section-title">⚖️ Kehakoostis - Viimane Mõõtmine</h2>
+                    <button class="btn btn-action" onclick="openModal('weightModal')">
+                        ➕ Lisa Mõõtmine
+                    </button>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">WEIGHT (Kaal)</div>
+                        <div class="stat-value">-- kg</div>
+                        <div class="stat-trend trend-neutral">
+                            <span>→</span>
+                            <span>Pole andmeid</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">BODY FAT (Keharasv)</div>
+                        <div class="stat-value">--%</div>
+                        <div class="stat-trend trend-neutral">
+                            <span>→</span>
+                            <span>Pole andmeid</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">MUSCLE (Lihasmassi)</div>
+                        <div class="stat-value">--%</div>
+                        <div class="stat-trend trend-neutral">
+                            <span>→</span>
+                            <span>Pole andmeid</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">VISCERALFAT (Vistseral)</div>
+                        <div class="stat-value">--</div>
+                        <div class="stat-trend trend-neutral">
+                            <span>→</span>
+                            <span>Pole andmeid</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">BMI</div>
+                        <div class="stat-value">--</div>
+                        <div class="stat-trend trend-neutral">
+                            <span>→</span>
+                            <span>Pole andmeid</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">RM kcal (Basal Metabolic Rate)</div>
+                        <div class="stat-value">-- kcal</div>
+                        <div class="stat-trend trend-neutral">
+                            <span>→</span>
+                            <span>Pole andmeid</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nutrition Section -->
+            <div class="section">
+                <div class="section-header">
+                    <h2 class="section-title">🍽️ Tänane Toitumine</h2>
+                    <button class="btn btn-action" onclick="showFoodModal()">
+                        ➕ Lisa Toit
+                    </button>
+                </div>
+
+                <!-- Calories Overview -->
+                <div class="nutrition-overview">
+                    <div class="nutrition-card">
+                        <div class="nutrition-label">KALORIID</div>
+                        <div class="nutrition-value">
+                            <span id="caloriesCurrent">0</span> / <span id="caloriesTarget">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Macros Progress -->
+                <div class="nutrition-grid">
+                    <div class="macro-card">
+                        <div class="macro-label">VALGUD</div>
+                        <div class="stat-value" style="font-size: 1.3em; color: #ff6b6b;">
+                            <span id="proteinCurrent">0</span>g / <span id="proteinTarget">0</span>g
+                        </div>
+                        <div class="macro-bar">
+                            <div class="macro-fill protein-fill" style="width: 0%;"></div>
+                        </div>
+                        <div class="macro-values">
+                            <span>0%</span>
+                            <span style="color: #888;">Veel 0g</span>
+                        </div>
+                    </div>
+                    <div class="macro-card">
+                        <div class="macro-label">SÜSIVESIKUD</div>
+                        <div class="stat-value" style="font-size: 1.3em; color: #4ecdc4;">
+                            <span id="carbsCurrent">0</span>g / <span id="carbsTarget">0</span>g
+                        </div>
+                        <div class="macro-bar">
+                            <div class="macro-fill carbs-fill" style="width: 0%;"></div>
+                        </div>
+                        <div class="macro-values">
+                            <span>0%</span>
+                            <span style="color: #888;">Veel 0g</span>
+                        </div>
+                    </div>
+                    <div class="macro-card">
+                        <div class="macro-label">RASVAD</div>
+                        <div class="stat-value" style="font-size: 1.3em; color: #ffe66d;">
+                            <span id="fatsCurrent">0</span>g / <span id="fatsTarget">0</span>g
+                        </div>
+                        <div class="macro-bar">
+                            <div class="macro-fill fats-fill" style="width: 0%;"></div>
+                        </div>
+                        <div class="macro-values">
+                            <span>0%</span>
+                            <span style="color: #888;">Veel 0g</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NEW: Macro Pie Chart -->
+                <div style="margin-top: var(--space-6);">
+                    <h3 style="margin-bottom: var(--space-4);">📊 Makrode Jaotus</h3>
+                    <div style="max-width: 300px; margin: 0 auto; height: 250px;">
+                        <canvas id="macroPieChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- NEW: Weekly Calories Chart -->
+                <div style="margin-top: var(--space-6);">
+                    <h3 style="margin-bottom: var(--space-4);">📈 Nädala Kaloriid</h3>
+                    <div style="height: 250px;">
+                        <canvas id="weeklyCaloriesChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Food Log Today -->
+                <div class="food-log">
+                    <h3>Täna söödud:</h3>
+                    <div id="todayFoodList" class="food-list">
+                        <div class="empty-state">
+                            <div class="empty-icon">🍽️</div>
+                            <p>Pole veel midagi lisatud</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics & Insights -->
+            <div class="section">
+                <h2 class="section-title">📊 Statistika & Ülevaade</h2>
+                <div id="statsInsights" class="stats-insights">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- NEW: AI Nutrition Recommendations -->
+            <div class="section">
+                <div id="nutritionRecommendations">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- NEW: Food Statistics -->
+            <div class="section">
+                <div id="foodStatistics">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Calendar View -->
+            <div class="section">
+                <div class="section-header">
+                    <h2 class="section-title">📅 Kalender</h2>
+                    <div class="calendar-controls">
+                        <button class="btn btn-sm btn-secondary" onclick="previousMonth()">←</button>
+                        <span id="currentMonth" style="color: var(--primary); font-weight: bold; margin: 0 15px;"></span>
+                        <button class="btn btn-sm btn-secondary" onclick="nextMonth()">→</button>
+                    </div>
+                </div>
+                <div id="calendar" class="calendar-grid">
+                    <!-- Populated by JS -->
+                </div>
+                <div id="dayDetails" class="day-details hidden">
+                    <!-- Show details when day clicked -->
+                </div>
+            </div>
+
+            <!-- Achievements -->
+            <div class="section">
+                <h2 class="section-title">🏆 Saavutused</h2>
+                <div id="achievementsGrid" class="achievements">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Progress Charts -->
+            <div class="section">
+                <h2 class="section-title">📈 Progress Graafikud</h2>
+                <div class="chart-controls">
+                    <div class="chart-tabs">
+                        <button class="chart-tab active" data-chart="weight">Kaal</button>
+                        <button class="chart-tab" data-chart="bodyfat">Keharasv %</button>
+                        <button class="chart-tab" data-chart="muscle">Lihasmassi %</button>
+                        <button class="chart-tab" data-chart="visceral">Vistseral Rasv</button>
+                        <button class="chart-tab" data-chart="bmi">BMI</button>
+                        <button class="chart-tab" data-chart="rm">RM kcal</button>
+                    </div>
+                    <div class="time-range-tabs">
+                        <button class="time-tab active" data-range="7">7 päeva</button>
+                        <button class="time-tab" data-range="30">30 päeva</button>
+                        <button class="time-tab" data-range="90">90 päeva</button>
+                        <button class="time-tab" data-range="all">Kõik</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="progressChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <!-- Add Weight Modal - OMRON BF511 Format -->
+    <div id="weightModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚖️ Lisa Uus Mõõtmine</h2>
+                <button class="close-btn" onclick="closeModal('weightModal')">&times;</button>
+            </div>
+            <p style="color: #888; margin-bottom: 20px; text-align: center;">
+                <strong>Omron Karada Scan BF511</strong><br>
+                Sisesta kõik andmed oma kaalult
+            </p>
+            <form id="weightForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>WEIGHT - Kaal (kg) *</label>
+                        <input type="number" id="weightInput" step="0.1" required placeholder="82.5">
+                    </div>
+                    <div class="form-group">
+                        <label>BMI</label>
+                        <input type="number" id="bmiInput" step="0.1" min="10" max="60" placeholder="24.5">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>BODY FAT - Keharasva %</label>
+                        <input type="number" id="bodyFatInput" step="0.1" min="0" max="60" placeholder="18.2">
+                    </div>
+                    <div class="form-group">
+                        <label>MUSCLE - Lihasmassi %</label>
+                        <input type="number" id="muscleInput" step="0.1" min="0" max="70" placeholder="42.3">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>VISCERALFAT - Vistseral Rasv</label>
+                        <input type="number" id="visceralFatInput" step="1" min="1" max="59" placeholder="7">
+                    </div>
+                    <div class="form-group">
+                        <label>RM kcal (Basal Metabolic Rate)</label>
+                        <input type="number" id="rmInput" step="1" placeholder="2148">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Märkused</label>
+                    <textarea id="weightNotes" placeholder="Nt: hommikul tühja kõhuga" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn" style="width: 100%;">💾 Salvesta</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Food Modal -->
+    <div id="foodModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2>🍽️ Lisa Toit</h2>
+                <button class="close-btn" onclick="closeModal('foodModal')">&times;</button>
+            </div>
+            <div class="food-input-methods">
+                <button class="method-btn active" data-method="ai">🤖 AI Sisestus</button>
+                <button class="method-btn" data-method="manual">📝 Käsitsi</button>
+                <button class="method-btn" data-method="database">📚 Andmebaasist</button>
+            </div>
+            
+            <!-- AI Input -->
+            <div id="aiInput" class="food-method active">
+                <div class="form-group">
+                    <label>Toidukord</label>
+                    <select id="mealTypeAI">
+                        <option value="breakfast">🌅 Hommikusöök</option>
+                        <option value="lunch">🌞 Lõuna</option>
+                        <option value="dinner">🌙 Õhtusöök</option>
+                        <option value="snack" selected>🍪 Snäkk</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Kirjelda mida sõid</label>
+                    <textarea id="foodDescription" placeholder="Nt: 400g makarone hakklihaga, 200g kanarindu koos riisi ja brokkoliga..." rows="3"></textarea>
+                    <small>AI parsib automaatselt ja arvutab kaloriid + makrod</small>
+                </div>
+                <button class="btn" onclick="parseFood()">🔍 Analüüsi</button>
+                <div id="parsedResult" class="parsed-result hidden"></div>
+            </div>
+
+            <!-- Manual Input -->
+            <div id="manualInput" class="food-method">
+                <form id="manualFoodForm">
+                    <div class="form-group">
+                        <label>Toidukord</label>
+                        <select id="mealTypeManual">
+                            <option value="breakfast">🌅 Hommikusöök</option>
+                            <option value="lunch">🌞 Lõuna</option>
+                            <option value="dinner">🌙 Õhtusöök</option>
+                            <option value="snack" selected>🍪 Snäkk</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Toidu nimi</label>
+                        <input type="text" id="manualFoodName" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Kaloriid (kcal)</label>
+                            <input type="number" id="manualCalories" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Valgud (g)</label>
+                            <input type="number" id="manualProtein" step="0.1">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Süsivesikud (g)</label>
+                            <input type="number" id="manualCarbs" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label>Rasvad (g)</label>
+                            <input type="number" id="manualFats" step="0.1">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn" style="width: 100%;">Lisa</button>
+                </form>
+            </div>
+
+            <!-- Database Search -->
+            <div id="databaseInput" class="food-method">
+                <div class="form-group">
+                    <input type="text" id="foodSearch" placeholder="Otsi toitu (nt: kana, riis, piim)...">
+                </div>
+                <div id="foodSearchResults" class="food-search-results"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase & Auth Scripts (MUST BE FIRST!) -->
+    <script src="js/firebase-config.js"></script>
+    <script src="js/firebase-storage.js"></script>
+    <script src="js/auth.js"></script>
+    
+    <!-- App Scripts -->
+    <script src="js/storage.js"></script>
+    <script src="data/estonian-foods.js"></script>
+    <script src="js/onboarding.js"></script>
+    <script src="js/food-tracker.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
